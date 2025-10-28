@@ -1,0 +1,296 @@
+#include <stdio.h> 
+#include <stdlib.h> 
+#include <string.h> 
+struct Book { 
+int id; 
+char title[100]; 
+char author[50]; 
+char subject[50]; 
+int year; 
+int quantity; 
+int available; 
+}; 
+const char *filename = "books.dat"; 
+void addBook(); 
+void displayBooks(); 
+void searchBook(); 
+void issueBook(); 
+void returnBook(); 
+void deleteBook(); 
+int main() { 
+int choice; 
+while (1) { 
+   
+        printf("\n--- Library Management System ---\n"); 
+        printf("1. Add Book\n"); 
+        printf("2. Display All Books\n"); 
+        printf("3. Search Book\n"); 
+        printf("4. Issue Book\n"); 
+        printf("5. Return Book\n"); 
+        printf("6. Delete Book\n"); 
+        printf("7. Exit\n"); 
+        printf("Enter your choice: "); 
+        scanf("%d", &choice); getchar(); 
+        switch (choice) { 
+            case 1: addBook(); break; 
+            case 2: displayBooks(); break; 
+            case 3: searchBook(); break; 
+            case 4: issueBook(); break; 
+            case 5: returnBook(); break; 
+            case 6: deleteBook(); break; 
+            case 7: exit(0); 
+            default: printf("Invalid choice. Try again.\n"); 
+        } 
+    } 
+    return 0; 
+} 
+void addBook() { 
+   
+    struct Book b, temp; 
+    FILE *file = fopen(filename, "rb"); 
+    int idExists = 0; 
+    if (file) { 
+        printf("Enter Book ID: "); 
+        scanf("%d", &b.id); getchar(); 
+        while (fread(&temp, sizeof(temp), 1, file)) { 
+            if (temp.id == b.id) { 
+                idExists = 1; 
+                break; 
+            } 
+        } 
+        fclose(file); 
+        if (idExists) { 
+            printf("A book with this ID already exists.\n"); 
+            return; 
+        } 
+    } else { 
+        printf("Enter Book ID: "); 
+        scanf("%d", &b.id); getchar(); 
+    } 
+    printf("Enter Book Title: "); 
+    fgets(b.title, sizeof(b.title), stdin); 
+    b.title[strcspn(b.title, "\n")] = 0; 
+printf("Enter Author: "); 
+fgets(b.author, sizeof(b.author), stdin); 
+b.author[strcspn(b.author, "\n")] = 0; 
+printf("Enter Subject: "); 
+fgets(b.subject, sizeof(b.subject), stdin); 
+b.subject[strcspn(b.subject, "\n")] = 0; 
+printf("Enter Year (1-4): "); 
+scanf("%d", &b.year); 
+printf("Enter Quantity: "); 
+scanf("%d", &b.quantity); 
+b.available = b.quantity; 
+file = fopen(filename, "ab"); 
+if (!file) { 
+printf("Error opening file to add book.\n"); 
+return; 
+} 
+fwrite(&b, sizeof(b), 1, file); 
+fclose(file); 
+printf("Book added successfully.\n"); 
+} 
+void displayBooks() { 
+struct Book b; 
+FILE *file = fopen(filename, "rb"); 
+   
+    if (!file) { 
+        printf("No books found or file could not be opened.\n"); 
+        return; 
+    } 
+    int filterChoice, yearFilter = 0; 
+    char subjectFilter[50]; 
+    subjectFilter[0] = '\0'; 
+    printf("\nFilter Options:\n"); 
+    printf("1. Show All Books\n"); 
+    printf("2. Filter by Subject\n"); 
+    printf("3. Filter by Year\n"); 
+    printf("4. Filter by Subject and Year\n"); 
+    printf("Enter your choice: "); 
+    scanf("%d", &filterChoice); getchar(); 
+    if (filterChoice == 2 || filterChoice == 4) { 
+        printf("Enter subject to filter: "); 
+        fgets(subjectFilter, sizeof(subjectFilter), stdin); 
+        subjectFilter[strcspn(subjectFilter, "\n")] = 0; 
+    } 
+    if (filterChoice == 3 || filterChoice == 4) { 
+        printf("Enter year (1-4) to filter: "); 
+        scanf("%d", &yearFilter); 
+    } 
+    int found = 0; 
+   
+    printf("\n%-5s %-30s %-20s %-15s %-6s %-10s %-10s\n", 
+           "ID", "Title", "Author", "Subject", "Year", "Quantity", "Available"); 
+    printf("---------------------------------------------------------------------------------------------\n"); 
+    while (fread(&b, sizeof(b), 1, file)) { 
+        int match = 1; 
+        if (filterChoice == 2 && strcmp(b.subject, subjectFilter) != 0) 
+            match = 0; 
+        else if (filterChoice == 3 && b.year != yearFilter) 
+            match = 0; 
+        else if (filterChoice == 4 && (strcmp(b.subject, subjectFilter) != 0 || b.year != yearFilter)) 
+            match = 0; 
+        if (match) { 
+            found = 1; 
+            printf("%-5d %-30s %-20s %-15s %-6d %-10d %-10d\n", 
+                   b.id, b.title, b.author, b.subject, b.year, b.quantity, b.available); 
+        } 
+    } 
+    if (!found) { 
+        printf("No books matched the filter criteria.\n"); 
+    } 
+    fclose(file); 
+} 
+void searchBook() { 
+    struct Book b; 
+   
+    int id, found = 0; 
+    FILE *file = fopen(filename, "rb"); 
+    if (!file) return; 
+    printf("Enter Book ID to search: "); 
+    scanf("%d", &id); 
+    while (fread(&b, sizeof(b), 1, file)) { 
+        if (b.id == id) { 
+            printf("\nBook Found:\n"); 
+            
+printf("ID: %d\nTitle: %s\nAuthor: %s\nSubject: %s\nYear: %d\nQuantity: %d\nAvailable: 
+%d\n", 
+                   b.id, b.title, b.author, b.subject, b.year, b.quantity, b.available); 
+            found = 1; 
+            break; 
+        } 
+    } 
+    if (!found) 
+        printf("Book with ID %d not found.\n", id); 
+    fclose(file); 
+} 
+ void issueBook() { 
+    struct Book b; 
+    int id, found = 0, qty; 
+    FILE *file = fopen(filename, "rb"); 
+    FILE *temp = fopen("temp.dat", "wb"); 
+   
+    if (!file || !temp) return; 
+    printf("Enter Book ID to issue: "); 
+    scanf("%d", &id); 
+    while (fread(&b, sizeof(b), 1, file)) { 
+        if (b.id == id) { 
+            found = 1; 
+            printf("Available quantity: %d\n", b.available); 
+            printf("Enter quantity to issue: "); 
+            scanf("%d", &qty); 
+            if (qty <= b.available && qty > 0) { 
+                b.available -= qty; 
+                printf("Book(s) issued successfully.\n"); 
+            } else { 
+                printf("Not enough copies available.\n"); 
+            } 
+        } 
+        fwrite(&b, sizeof(b), 1, temp); 
+    } 
+    fclose(file); fclose(temp); 
+    remove(filename); rename("temp.dat", filename); 
+    if (!found) printf("Book with ID %d not found.\n", id); 
+} 
+  
+void returnBook() { 
+   
+    struct Book b; 
+    int id, found = 0, qty; 
+    FILE *file = fopen(filename, "rb"); 
+    FILE *temp = fopen("temp.dat", "wb"); 
+    if (!file || !temp) return; 
+    printf("Enter Book ID to return: "); 
+    scanf("%d", &id); 
+    while (fread(&b, sizeof(b), 1, file)) { 
+        if (b.id == id) { 
+            found = 1; 
+            printf("Enter quantity to return: "); 
+            scanf("%d", &qty); 
+  
+            if (qty > 0 && b.available + qty <= b.quantity) { 
+                b.available += qty; 
+                printf("Book(s) returned successfully.\n"); 
+            } else { 
+                printf("Return quantity exceeds total owned quantity.\n"); 
+            } 
+        } 
+        fwrite(&b, sizeof(b), 1, temp); 
+    } 
+    fclose(file); fclose(temp); 
+    remove(filename); rename("temp.dat", filename); 
+   
+    if (!found) printf("Book with ID %d not found.\n", id); 
+} 
+void deleteBook() { 
+    struct Book b; 
+    int id, found = 0, delQty = 0; 
+    FILE *file = fopen(filename, "rb"); 
+    FILE *temp = fopen("temp.dat", "wb"); 
+    if (!file || !temp)  
+    return; 
+    printf("Enter Book ID to delete: "); 
+    scanf("%d", &id); 
+    while (fread(&b, sizeof(b), 1, file)) { 
+        if (b.id == id) { 
+            found = 1; 
+            printf("Book Found: %s | Total: %d | Available: %d\n", b.title, b.quantity, b.available); 
+            if (b.available < b.quantity) { 
+                printf("Some copies are currently issued. Cannot delete this book.\n"); 
+                fwrite(&b, sizeof(b), 1, temp); // write back the book without deletion 
+                continue; 
+            } 
+            printf("Enter quantity to delete: "); 
+            scanf("%d", &delQty); 
+            if (delQty >= b.quantity) { 
+                printf("All copies of the book deleted.\n"); 
+   
+                continue; // skip writing this book to temp (full delete) 
+            } else if (delQty > b.available) { 
+                printf("Cannot delete more than available books.\n"); 
+                fwrite(&b, sizeof(b), 1, temp); // write unchanged 
+                continue; 
+            } else { 
+                b.quantity -= delQty; 
+                b.available -= delQty; 
+                printf("Partial copies deleted. Remaining quantity: %d\n", b.quantity); 
+            } 
+        } 
+        fwrite(&b, sizeof(b), 1, temp); // write unchanged or updated book 
+    } 
+    fclose(file); fclose(temp); 
+    remove(filename); rename("temp.dat", filename); 
+    if (!found) 
+        printf("Book with ID %d not found.\n", id); 
+} 
+ 
+ 
+ 
+ 
+ 
+ 
+   
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
